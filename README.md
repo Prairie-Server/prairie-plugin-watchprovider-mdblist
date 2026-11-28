@@ -11,6 +11,7 @@ Syncs Silo profiles with an [MDBList](https://mdblist.com) account through Silo'
 - Imports, exports, and removes favorite movies and series through a private MDBList list named Silo Favorites, once a connection turns on **Sync favorites**.
 - Imports and exports movie and series ratings, including removals.
 - Sends live playback start, pause, and stop events.
+- Lists the account's MDBList lists, private ones included, and reads their items for Silo collections that follow a list.
 
 MDBList has no favorites of its own. The plugin can keep Silo favorites in a private static list called **Silo Favorites**, which it creates in the MDBList account the first time it exports a favorite. Because that adds a list to the account, favorites sync is off until a connection turns it on.
 
@@ -52,6 +53,17 @@ Keep the list's name, and don't delete the list. The plugin treats a renamed or 
 
 MDBList allows 1,000 requests a day on its free tier, plus a five-minute window limit. The plugin paces each API key to about one request a second. Each page of a read holds up to 1,000 MDBList entries, so a large history costs few requests. Favorites add one list lookup to each favorites read and to each sync that writes favorites; the first favorite export also creates the list and looks it up again. MDBList's five-minute limit covers every API key of an account, so each extra server connected to the same account draws on the same allowance. When MDBList answers with a rate limit, the plugin retries in place if MDBList asks for 15 seconds or less, at most twice. Otherwise it tells Silo to pause the connection for the time MDBList gave, or for an hour when MDBList gave none or kept limiting.
 
+## Lists for collections
+
+A Silo collection can follow an MDBList list. Through a profile's connection, Silo lists the account's own lists and the lists it liked, and reads a list's items with that profile's API key, so a private list works without giving Silo a key of its own.
+
+- Each list appears once. MDBList keeps a list with both movie and show filters as two twin lists under one address; the plugin combines them, adding up their item counts. External lists are not offered.
+- A collection stores the list's address, such as `https://mdblist.com/lists/{user}/{slug}`. The plugin also reads that address's `/json` feed form and `https://mdblist.com/lists/{id}`, but not external lists (`/lists/{user}/external/{id}`).
+- Reading a list by name costs one lookup, then one request per page of up to 1,000 items from each twin. When the collection uses at most a set number of items, the plugin reads no more than that many from each twin.
+- When the account can't read the list, because it is private to another account or was deleted, the plugin says so instead of returning items. Like every other message, it doesn't quote MDBList's response.
+
+This needs a Silo server built on silo-plugin-sdk v0.36.0 or later that reads lists through watch providers; an older server ignores it.
+
 ## Upgrading from the built-in provider
 
 Connections carry over once you run a Silo release that maps this plugin to the built-in `mdblist` provider. Existing connections keep their API key, settings, watchlist and rating records, and export history, and need no new setup. The plugin reads MDBList in full on each sync, as the built-in provider did.
@@ -72,7 +84,7 @@ When a ratings read is imported without removals, the plugin says why, and Silo 
 
 ## Development
 
-The plugin builds against `silo-plugin-sdk` v0.27.0. It declares a batch size of 1,000, which needs a Silo server built on silo-plugin-sdk v0.27.0 or later; an older server refuses its manifest.
+The plugin builds against `silo-plugin-sdk` v0.36.0. It declares a batch size of 1,000, which needs a Silo server built on silo-plugin-sdk v0.27.0 or later; an older server refuses its manifest.
 
 ```bash
 make test

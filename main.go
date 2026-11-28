@@ -14,7 +14,8 @@ var version string
 var manifestJSON []byte
 
 func main() {
-	runtime.ServeManifest(manifestJSON, version, runtime.CapabilityServers{
-		WatchSyncProvider: provider.NewServer(nil),
-	})
+	server := provider.NewServer(nil)
+	runtime.ServeManifestWithOptions(manifestJSON, version, runtime.CapabilityServers{
+		WatchSyncProvider: server,
+	}, runtime.WithWatchSyncCustomLists(server))
 }

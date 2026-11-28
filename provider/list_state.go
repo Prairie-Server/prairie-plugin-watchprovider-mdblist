@@ -26,6 +26,8 @@ const (
 	tokenKindWatchlist = "watchlist"
 	tokenKindFavorites = "favorites"
 	tokenKindRatings   = "ratings"
+	// A custom list read: the items of the MDBList lists behind one address.
+	tokenKindCustomList = "customlist"
 
 	invalidPageTokenMessage = "MDBList page token is invalid"
 	invalidPaginationPrefix = "MDBList returned invalid pagination: "
@@ -96,13 +98,22 @@ type pageToken struct {
 	// Favorites only: the ID of the list the traversal reads.
 	List int `json:"li,omitempty"`
 
-	// Ratings only: entries read so far, the largest entry total a page
-	// reported, whether the traversal claims a complete snapshot, and the
-	// hashes of every entry read so far.
-	Read     int    `json:"r,omitempty"`
+	// Ratings: entries read so far. Custom lists: entries read so far from
+	// the list at Index.
+	Read int `json:"r,omitempty"`
+
+	// Ratings only: the largest entry total a page reported, whether the
+	// traversal claims a complete snapshot, and the hashes of every entry
+	// read so far.
 	Total    *int   `json:"t,omitempty"`
 	Snapshot bool   `json:"s,omitempty"`
 	Seen     []byte `json:"h,omitempty"`
+
+	// Custom lists only: the IDs of the MDBList lists behind the address,
+	// two for twins, and the index of the one being read. Carrying the IDs
+	// spares every later page the lookup by name.
+	Lists []int `json:"ls,omitempty"`
+	Index int   `json:"i,omitempty"`
 }
 
 func (t pageToken) state() pageState {
@@ -124,10 +135,28 @@ func decodePageToken(raw, kind string) (pageToken, *pluginv1.WatchSyncFault) {
 	var token pageToken
 	if err := json.Unmarshal(decoded, &token); err != nil || token.Kind != kind ||
 		token.Offset < 0 || token.Read < 0 || len(token.Seen)%seenHashSize != 0 ||
-		(token.Cursor == "" && !token.Legacy) || (kind == tokenKindFavorites) != (token.List > 0) {
+		(kind == tokenKindFavorites) != (token.List > 0) || !token.positionValid() {
 		return pageToken{}, invalidRequestFault(invalidPageTokenMessage)
 	}
 	return token, nil
+}
+
+// positionValid reports whether a decoded token says where to read next. A
+// custom list token names one of its lists and, when it has just moved to
+// that list, no position in it yet; every other token carries a position.
+func (t pageToken) positionValid() bool {
+	if t.Kind != tokenKindCustomList {
+		return len(t.Lists) == 0 && (t.Cursor != "" || t.Legacy)
+	}
+	if t.Index < 0 || t.Index >= len(t.Lists) {
+		return false
+	}
+	for _, id := range t.Lists {
+		if id <= 0 {
+			return false
+		}
+	}
+	return true
 }
 
 func encodePageToken(token pageToken) string {
@@ -269,23 +298,35 @@ func listWatchlist(ctx context.Context, client *apiClient, rawToken string) *plu
 // list, so it is a complete snapshot.
 func listTitles(ctx context.Context, client *apiClient, path string, token pageToken, mark func(*pluginv1.WatchSyncRemoteState)) *pluginv1.WatchSyncListRemoteStateResponse {
 	state := token.state()
-	var payload mdblistWatchlistResponse
-	if err := client.get(ctx, path, state.query(nil), &payload); err != nil {
-		return listFault(faultFor(err))
+	payload, done, fault := readTitlePage(ctx, client, path, &state, nil, faultFor)
+	if fault != nil {
+		return listFault(fault)
 	}
 	response := &pluginv1.WatchSyncListRemoteStateResponse{
 		Items:            titleStates(payload, mark),
 		CompleteSnapshot: true,
-	}
-	done, err := state.advance(payload.Pagination, len(payload.Movies)+len(payload.Shows))
-	if err != nil {
-		return listFault(temporaryFault(invalidPaginationPrefix + err.Error()))
 	}
 	if !done {
 		token.setState(state)
 		response.NextPageToken = encodePageToken(token)
 	}
 	return response
+}
+
+// readTitlePage reads the page of a list of movies and shows at path that
+// state points to, and moves state past it. extra adds to or overrides the
+// page query. faults maps a request error; done reports the end of the list.
+func readTitlePage(ctx context.Context, client *apiClient, path string, state *pageState, extra url.Values,
+	faults func(error) *pluginv1.WatchSyncFault) (mdblistWatchlistResponse, bool, *pluginv1.WatchSyncFault) {
+	var payload mdblistWatchlistResponse
+	if err := client.get(ctx, path, state.query(extra), &payload); err != nil {
+		return payload, false, faults(err)
+	}
+	done, err := state.advance(payload.Pagination, len(payload.Movies)+len(payload.Shows))
+	if err != nil {
+		return payload, false, temporaryFault(invalidPaginationPrefix + err.Error())
+	}
+	return payload, done, nil
 }
 
 func watchlistState(state *pluginv1.WatchSyncRemoteState) {

@@ -402,6 +402,10 @@ func invalidCredentialFault(message string) *pluginv1.WatchSyncFault {
 	return &pluginv1.WatchSyncFault{Code: pluginv1.WatchSyncFaultCode_WATCH_SYNC_FAULT_CODE_INVALID_CREDENTIAL, SafeMessage: message}
 }
 
+func permissionDeniedFault(message string) *pluginv1.WatchSyncFault {
+	return &pluginv1.WatchSyncFault{Code: pluginv1.WatchSyncFaultCode_WATCH_SYNC_FAULT_CODE_PERMISSION_DENIED, SafeMessage: message}
+}
+
 func temporaryFault(message string) *pluginv1.WatchSyncFault {
 	return &pluginv1.WatchSyncFault{Code: pluginv1.WatchSyncFaultCode_WATCH_SYNC_FAULT_CODE_TEMPORARY, SafeMessage: message}
 }
