@@ -56,6 +56,7 @@ func TestManifestAdvertisesBuiltInCapabilities(t *testing.T) {
 		"scrobble_playback":        descriptor.GetScrobblePlayback(),
 		"import_ratings":           descriptor.GetImportRatings(),
 		"export_ratings":           descriptor.GetExportRatings(),
+		"provides_custom_lists":    descriptor.GetProvidesCustomLists(),
 	}
 	for flag, set := range want {
 		if !set {
