@@ -131,10 +131,10 @@ func TestListRemoteStateRejectsMalformedTokens(t *testing.T) {
 		kind  pluginv1.WatchSyncRemoteStateKind
 		token string
 	}{
-		"watched not base64":    {kindWatched, "!!!"},
-		"watchlist not base64":  {kindWatchlist, "!!!"},
-		"progress takes none":   {kindProgress, encodePageToken(pageToken{Kind: tokenKindWatched, Cursor: "c"})},
-		"stray list ids": {kindWatched, encodePageToken(pageToken{Kind: tokenKindWatched, Cursor: "c", Lists: []int{1}})},
+		"watched not base64":   {kindWatched, "!!!"},
+		"watchlist not base64": {kindWatchlist, "!!!"},
+		"progress takes none":  {kindProgress, encodePageToken(pageToken{Kind: tokenKindWatched, Cursor: "c"})},
+		"stray list ids":       {kindWatched, encodePageToken(pageToken{Kind: tokenKindWatched, Cursor: "c", Lists: []int{1}})},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
