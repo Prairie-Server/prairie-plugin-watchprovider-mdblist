@@ -229,6 +229,7 @@ func (r mdblistPlaybackResponse) items() []mdblistPlaybackItem {
 
 type mdblistWatchlistItem struct {
 	ID          int        `json:"id"`
+	Rank        int        `json:"rank"` // position in the list, from 1
 	Title       string     `json:"title"`
 	IMDbID      string     `json:"imdb_id"`
 	TVDBID      int        `json:"tvdb_id"`
@@ -253,11 +254,14 @@ func (i mdblistWatchlistItem) preferredIDs() mdblistIDs {
 }
 
 // mdblistWatchlistResponse is a page of the watchlist, or of any other list:
-// /lists/{id}/items answers in the same shape.
+// /lists/{id}/items answers in the same shape. Error is set when MDBList
+// answers with an error object instead; only custom list reads check it, and
+// its text never reaches a fault.
 type mdblistWatchlistResponse struct {
 	Movies     []mdblistWatchlistItem `json:"movies"`
 	Shows      []mdblistWatchlistItem `json:"shows"`
 	Pagination *mdblistPagination     `json:"pagination"`
+	Error      json.RawMessage        `json:"error"`
 }
 
 type mdblistUser struct {
@@ -363,12 +367,47 @@ type mdblistStaticListPayload struct {
 	Shows  []mdblistIDs `json:"shows,omitempty"`
 }
 
-// mdblistUserList is one of the account's own lists, as /lists/user returns
-// it and /lists/user/add answers a new one.
+// mdblistUserList is one list as /lists/user, /lists/user/liked, and
+// /lists/{user}/{slug} describe it, and as /lists/user/add answers a new one.
+// MDBList keeps a list with both movie and show filters as two lists, twins
+// that share a name and slug; each twin's mediatype is "movie" or "show",
+// and a list without twins that holds both has a null mediatype.
 type mdblistUserList struct {
-	ID      int    `json:"id"`
-	Name    string `json:"name"`
-	Dynamic bool   `json:"dynamic"`
+	ID        int    `json:"id"`
+	Name      string `json:"name"`
+	Slug      string `json:"slug"`
+	UserName  string `json:"user_name"`
+	Mediatype string `json:"mediatype"`
+	Items     int    `json:"items"`
+	Type      string `json:"type"`
+	Dynamic   bool   `json:"dynamic"`
+	Private   bool   `json:"private"`
+}
+
+// mdblistListLookup is the answer to GET /lists/{user}/{slug}: the lists at
+// that address, two for twins, or an error object when MDBList refuses. The
+// error text is not kept: faults must not quote provider response bodies.
+type mdblistListLookup struct {
+	lists   []mdblistUserList
+	refused bool
+}
+
+func (l *mdblistListLookup) UnmarshalJSON(data []byte) error {
+	trimmed := bytes.TrimLeft(data, " \t\r\n")
+	if len(trimmed) > 0 && trimmed[0] == '[' {
+		return json.Unmarshal(data, &l.lists)
+	}
+	var refusal struct {
+		Error json.RawMessage `json:"error"`
+	}
+	if err := json.Unmarshal(data, &refusal); err != nil {
+		return err
+	}
+	if emptyJSONValue(refusal.Error) {
+		return errors.New("mdblist list lookup returned neither lists nor an error")
+	}
+	l.refused = true
+	return nil
 }
 
 type mdblistCreateList struct {
