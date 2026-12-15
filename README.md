@@ -84,7 +84,7 @@ When a ratings read is imported without removals, the plugin says why, and Silo 
 
 ## Development
 
-The plugin builds against `silo-plugin-sdk` v0.36.0. It declares a batch size of 1,000, which needs a Silo server built on silo-plugin-sdk v0.27.0 or later; an older server refuses its manifest.
+The plugin builds against the SDK version in [go.mod](go.mod). Its batch size of 1,000 requires a Silo server built with `silo-plugin-sdk` v0.27.0 or later. Older servers reject the manifest.
 
 ```bash
 make test
