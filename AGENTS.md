@@ -1,4 +1,6 @@
-# Agent instructions
+# MDBList watch-provider plugin for Prairie
+
+Use `GOWORK=off` to test against released dependencies.
 
 Read [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before working here; they define this repository's ownership, build, and validation rules.
 
@@ -13,3 +15,8 @@ Give human-facing prose a final readability pass. Lead with the outcome, use con
 - For UI changes, include before-and-after evidence and a video for motion or timing behavior. Upload pull-request evidence to GitHub; never commit PR-only assets such as `.github/pr-assets`.
 - Keep one concern per pull request. If the description needs the word "also" for another change, split it.
 - When babysitting a pull request, poll for checks and comments newer than the last push. Verify bot findings against the source, fix real issues, and dismiss false positives with a written reason. Stay quiet when nothing is new, and stop when the latest commit is green.
+
+Before changing behavior or contracts, check
+[ownership and issue requirements](CONTRIBUTING.md#before-you-start).
+Run the [validation steps](CONTRIBUTING.md#validate-your-change).
+For an authorized PR, follow the [submission guide](CONTRIBUTING.md#open-the-pull-request).
