@@ -1,5 +1,8 @@
 # MDBList watch-provider plugin for Prairie
 
+For bug fixes, proceed without asking to open an issue. Link an existing
+report when relevant. Apply submission rules to the pull request author.
+
 Use `GOWORK=off` to test against released dependencies.
 
 Read [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before working here; they define this repository's ownership, build, and validation rules.
@@ -17,6 +20,6 @@ Give human-facing prose a final readability pass. Lead with the outcome, use con
 - When babysitting a pull request, poll for checks and comments newer than the last push. Verify bot findings against the source, fix real issues, and dismiss false positives with a written reason. Stay quiet when nothing is new, and stop when the latest commit is green.
 
 Before changing behavior or contracts, check
-[ownership and issue requirements](CONTRIBUTING.md#before-you-start).
+[ownership and coordination](CONTRIBUTING.md#before-you-start).
 Run the [validation steps](CONTRIBUTING.md#validate-your-change).
 For an authorized PR, follow the [submission guide](CONTRIBUTING.md#open-the-pull-request).
